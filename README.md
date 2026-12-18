@@ -1,113 +1,168 @@
-# SAUVAC 2027 TERU UBB
+<p align="center">
+  <img src="assets/header.svg" alt="SAUVAC 2027 TERU UBB" width="100%">
+</p>
 
-Firmware AUV 6 thruster untuk Raspberry Pi Pico W. Badan robot tertutup,
-semua setting lewat aplikasi HP dengan Bluetooth LE. Wi-Fi, simulator,
-HIL, injeksi sensor, dan CLI perintah bebas sudah dihapus.
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Raspberry_Pi_Pico_W-C51A4A?style=for-the-badge&logo=raspberrypi&logoColor=white" alt="Raspberry Pi Pico W">
+  <img src="https://img.shields.io/badge/Bluetooth-LE-0082FC?style=for-the-badge&logo=bluetooth&logoColor=white" alt="Bluetooth LE">
+  <img src="https://img.shields.io/badge/Thruster-6x_ESC-C2410C?style=for-the-badge" alt="6 Thruster">
+  <img src="https://img.shields.io/badge/Parameter-87-1C1917?style=for-the-badge" alt="87 Parameter">
+  <img src="https://img.shields.io/badge/Status-Uji_Air-16A34A?style=for-the-badge" alt="Status Uji Air">
+</p>
 
-## Cara pakai
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=20&duration=2600&pause=900&color=C2410C&center=true&vCenter=true&width=760&lines=Menyelam+%C2%B7+Maju+Lurus+%C2%B7+Putar+180%C2%B0+%C2%B7+Kembali;Satu+firmware%2C+badan+tertutup%2C+setting+lewat+HP;Radio+mati+saat+menyelam%2C+log+diunduh+sesudah+naik" alt="Animasi teks SAUVAC">
+</p>
 
-1. Hidupkan robot. Robot masuk mode servis dan mengiklankan Bluetooth
-   dengan nama `SAUVAC-TERU01` (nama bisa diubah di parameter).
-2. Sambungkan aplikasi HP. PIN pairing bawaan **0000**. ESC berbunyi
-   satu kali saat pairing berhasil bila ESC mendukung bunyi inisialisasi.
-3. Atur parameter dan misi dari aplikasi. Nilai yang tampil di aplikasi
-   adalah nilai yang dibaca balik dari robot.
-4. Tes motor dari halaman Tes: per thruster T1-T6, Tes Semua Motor, dan
-   tes arah gerakan. Daya dan durasi tes dibatasi parameter Mode Tes,
-   maksimum 2 detik. Lepas tombol atau koneksi putus, thruster netral.
-5. Letakkan robot mengapung, jalankan autorun dari aplikasi atau aktifkan
-   parameter Autorun. Selama hitung mundur thruster netral. Di akhir
-   jeda robot melakukan tare kedalaman, level IMU, dan bias gyro hanya
-   bila bacaan stabil. Bila robot diangkat, miring ekstrem, atau bacaan
-   tidak stabil, autorun batal dan ESC berbunyi pola gagal.
-6. Saat misi berjalan Bluetooth mati dan robot otonom mengikuti
-   `jalur.json`. Data direkam ke log kotak hitam di LittleFS.
-7. Sesudah robot naik ke permukaan Bluetooth menyala lagi. Unduh laporan
-   dari aplikasi untuk melihat grafik kedalaman, roll, pitch, laju yaw,
-   dan kejadian per langkah misi.
+# SAUVAC 2027 — TERU UBB
 
-Bluetooth tidak menembus air. Tuning hanya bisa saat robot di darat atau
-mengapung dengan antena di atas air. Perubahan saat menyelam dilakukan
-lewat penimpaan parameter per langkah misi.
+**Autonomous Underwater Vehicle** tim TERU Universitas Bangka Belitung untuk
+Singapore AUV Challenge 2027. Satu firmware di Raspberry Pi Pico W, badan
+robot tertutup rapat, dan seluruh tuning dilakukan lewat aplikasi HP dengan
+Bluetooth LE — tanpa membuka hull, tanpa kabel, tanpa Wi-Fi.
 
-## Parameter
+---
 
-Aplikasi membangun halaman parameter dari daftar resmi firmware
-(`param.list`), jadi parameter baru otomatis tampil di HP. Kelompoknya:
-Keselamatan, PID Kedalaman, PID Roll, PID Pitch (hanya-baca sampai
-otoritas thruster terverifikasi fisik), Gerak, Thruster T1-T6, ESC,
-Trim Pasangan, Kalibrasi, Autorun, Sensor, Mode Tes, dan Pairing.
+## Tampilan Aplikasi
 
-Kelas ubah tiap parameter: `live` boleh saat mengapung, `idle_only`
-hanya saat disarmed, `reboot` berlaku setelah restart, `readonly`
-diubah lewat tombol kalibrasi. Perubahan masuk pending dulu, lalu
-Terapkan, Simpan, atau Batalkan.
+<p align="center">
+  <img src="assets/app-demo.gif" alt="Demo aplikasi SAUVAC" width="270">
+</p>
 
-Parameter penting tim ini: redaman putar dari gyro Z (bukan penahan arah,
-robot belum punya kompas), bias daya apung, batas kedalaman dan
-kemiringan abort, kedalaman kolam lokasi, tau filter sikap dan tekanan,
-serta varian MS5803 yang wajib dicocokkan dengan modul fisik.
+<p align="center">
+  <img src="assets/app-robot.png" alt="Halaman Robot" width="240">
+  <img src="assets/app-misi.png" alt="Halaman Misi" width="240">
+  <img src="assets/app-tes.png" alt="Halaman Tes Motor" width="240">
+</p>
 
-## Misi
+<p align="center"><sub>Halaman Robot · Misi · Tes Motor — telemetri langsung, sketsa jalur tampak atas, dan status thruster T1–T6.</sub></p>
 
-Misi tersimpan sebagai `jalur.json` di LittleFS, maksimum 32 langkah.
-Tiap langkah: nama, aksi, daya, durasi, target kedalaman, mask motor,
-dan penimpaan parameter live per langkah pada kunci `params`
-(`pid_depth_kp`, `pid_depth_ki`, `pid_depth_kd`, `buoyancy_bias`,
-`yaw_damp_kp`). Langkah bertarget kedalaman wajib menyertakan thruster
-vertikal T5 dan T6. Total durasi misi dibatasi parameter keselamatan.
+---
 
-Contoh langkah:
+## Fitur Utama
 
-```json
-{"langkah":2,"nama":"Maju lurus","aksi":"maju","daya":20,
- "durasi_detik":12,"target_cm":50,"motor_mask":63,
- "params":{"pid_depth_kp":0.8,"buoyancy_bias":3}}
+| Fitur | Keterangan |
+|---|---|
+| **87 parameter terpadu** | PID, thruster, kalibrasi, failsafe, autorun — semua diubah dari HP, tampil sesudah dibaca balik dari robot |
+| **Misi JSON** | Maksimum 32 langkah: menyelam, maju, mundur, geser, putar, diam, naik, dengan target kedalaman per langkah |
+| **Autorun** | Mengapung → hitung mundur → tare kedalaman, level, dan bias gyro otomatis → misi otonom |
+| **Mode Tes** | Tes per thruster, Tes Semua Motor, dan tes arah gerakan. Maksimum 2 detik, lepas tombol berhenti |
+| **Log kotak hitam** | Kedalaman, roll, pitch, laju yaw, pulsa thruster, dan sebab abort direkam selama menyelam |
+| **Keselamatan** | Watchdog, timeout I2C, abort kedalaman/kemiringan/durasi, limit daya, trim dijepit limit |
+| **Pairing PIN 0000** | Bonding Bluetooth LE, satu HP aktif, ESC berbunyi saat pairing berhasil |
+
+---
+
+## Cara Kerja
+
+```mermaid
+flowchart LR
+    A[Hidupkan Robot] --> B[Mode Servis<br/>Bluetooth Menyala]
+    B --> C[Sambungkan HP<br/>PIN 0000]
+    C --> D[Atur Parameter<br/>dan Misi]
+    D --> E[Mengapung<br/>Hitung Mundur]
+    E --> F[Tare Otomatis<br/>Kedalaman · Level · Gyro]
+    F --> G[Misi Otonom<br/>Radio Mati]
+    G --> H[Naik ke Permukaan]
+    H --> I[Unduh Log<br/>dan Laporan]
+    I --> B
 ```
 
-## Protokol Bluetooth
+> Bluetooth tidak menembus air. Tuning hanya saat robot di darat atau
+> mengapung dengan antena di atas air. Saat menyelam robot sepenuhnya
+> otonom dan merekam log untuk diunduh sesudah naik.
 
-- Service `7c9e0001-5a4f-4c55-9a75-766163323037`
-- Telemetri `7c9e0002-...` notify, Perintah `7c9e0003-...` write,
-  Respons `7c9e0004-...` notify, Berkas `7c9e0005-...` write + notify
-- Pesan JSON ringkas dengan `id` permintaan dan respons yang sama.
-- Pesan panjang dipecah dengan bingkai: byte 0 nomor urut potongan,
-  byte 1 bernilai 1 pada potongan terakhir.
-- Operasi daftar putih saja: `hello`, `status.get`, `param.list`,
-  `param.get`, `param.set`, `param.apply`, `param.save`,
-  `param.discard`, `param.defaults`, `mission.get`, `mission.put`,
-  `calib.depth`, `calib.level`, `calib.gyro`, `test.motor`,
-  `test.direction`, `test.stop`, `autorun.arm`, `stop`, `log.list`,
-  `log.get`, `log.delete`. Ganti firmware lewat Bluetooth adalah tahap
-  akhir dan saat ini dijawab jujur belum diimplementasikan.
+---
+
+## Hardware
+
+| Komponen | Detail |
+|---|---|
+| Controller | Raspberry Pi Pico W (RP2040) |
+| Thruster | 6x ESC, pin GP2–GP7 (T1–T6) |
+| IMU | MPU-6050, I2C GP26/GP27, DLPF 44 Hz |
+| Sensor kedalaman | MS5803, tekanan permukaan ditare saat mengapung |
+| Loop kontrol | 50 Hz |
+| Penyimpanan | LittleFS: `jalur.json`, parameter, log misi |
+| Daya | Baterai mandiri, maksimum 24 VDC, tanpa tether |
+
+---
+
+## Struktur Repo
+
+```text
+SAUVAC-2027-TERU-UBB/
+├── src/                  Source firmware Pico W
+│   ├── main.cpp          Program utama dan mesin keadaan
+│   ├── ble_app.cpp       Bluetooth LE dan protokol aplikasi
+│   ├── params.cpp        Registri 87 parameter
+│   ├── sensors.cpp       MPU-6050 dan MS5803
+│   ├── mission.cpp       Jalur misi JSON
+│   ├── blackbox.cpp      Log kotak hitam
+│   └── config.h          Nilai bawaan dan mixer thruster
+├── firmware/             Firmware siap flash (.uf2)
+├── aplikasi/             Aplikasi Android (.apk)
+├── android-config/       Source aplikasi Android
+├── assets/               Gambar dan animasi README
+├── jalur.json            Misi bawaan: selam, maju, putar, kembali, naik
+└── platformio.ini        Konfigurasi build
+```
+
+---
+
+## Mulai Cepat
+
+### Flash firmware
+
+1. Tahan tombol **BOOTSEL** di Pico W, colok USB, lepas tombol.
+2. Salin `firmware/SAUVAC-Bluetooth-firmware-v5.uf2` ke drive **RPI-RP2**.
+3. Robot menyala dalam mode Servis dan mengiklankan `SAUVAC-TERU01`.
+
+### Sambungkan aplikasi
+
+1. Pasang `aplikasi/Sauvac-Teru-1.0.apk` di HP Android.
+2. Nyalakan Bluetooth dan Lokasi, buka aplikasi, tekan **Sambungkan Robot**.
+3. Pilih `SAUVAC-TERU01`, masukkan PIN **0000**.
+4. Buka halaman Parameter dan Misi — data tampil sesudah dibaca dari robot.
+
+### Build dari source
+
+```bash
+pio run
+pio run --target upload
+```
+
+---
+
+## Misi Bawaan
+
+Jalur bawaan mengikuti syarat video pra-kualifikasi SAUVC 2027:
+berenang tanpa tether minimal 20 detik — menyelam, berenang lurus,
+berputar 180° searah jarum jam, lalu berenang kembali.
+
+| Langkah | Aksi | Daya | Durasi | Target |
+|---|---|---|---|---|
+| 1 | Menyelam | 35% | 5 dtk | 80 cm |
+| 2 | Maju lurus | 30% | 8 dtk | 80 cm |
+| 3 | Putar 180° | 30% | 6 dtk | 80 cm |
+| 4 | Maju kembali | 30% | 8 dtk | 80 cm |
+| 5 | Melayang | 0% | 10 dtk | 80 cm |
+| 6 | Naik | 35% | 5 dtk | Permukaan |
+
+---
 
 ## Keselamatan
 
-- Tidak ada perintah bebas lewat Bluetooth, tidak ada raw ESC max/min.
-- Misi dan PID hanya memakai sensor asli MPU-6050 dan MS5803.
-- Hardware watchdog RP2040 1 detik dan timeout I2C 25 ms.
-- Trim thruster diterapkan sebelum jepitan akhir limit daya.
-- Mixer dinormalisasi saat saturasi dan diberi ramp.
-- Abort otomatis: sensor tidak segar, kedalaman atau kemiringan melewati
-  batas, total misi terlalu lama. Aksi abort bisa diatur naik ke
-  permukaan atau berhenti total.
-- Mode Tes hanya mode servis disarmed, daya dibatasi, maksimum 2 detik,
-  koneksi putus berarti thruster netral.
+- Lepas baling-baling atau tahan robot kuat-kuat saat tes motor di darat.
+- Baling-baling thruster wajib berpelindung (shroud).
+- Kill switch fisik berwarna cerah, mudah dijangkau penyelam di dalam air.
+- Robot tidak boleh bocor atau mencemari kolam.
+- Ukuran maksimum 140 × 100 × 100 cm, berat maksimum 52 kg di udara.
 
-## Build
+---
 
-```bash
-pio run -e picow
-```
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=C2410C&height=110&section=footer&text=TERU%20UBB%20%C2%B7%20SAUVAC%202027&fontSize=26&fontColor=FAF9F6" alt="Footer TERU UBB" width="100%">
+</p>
 
-Flash awal dan recovery darurat lewat USB di meja. Operasi normal tidak
-membutuhkan USB dan tidak membuka badan robot.
-
-## Belum terverifikasi hardware
-
-Build lokal bukan bukti robot bekerja. Yang wajib diuji di meja dan
-kolam sebelum lomba: pairing PIN dan bonding di HP anggota, bunyi ESC
-dari pulsa netral tanpa memutar thruster, jarak Bluetooth dengan hull
-tertutup, Bluetooth tidak mengganggu loop kontrol 50 Hz, varian MS5803
-yang terpasang, sensor tekanan benar-benar merasakan air luar, jalur
-pembacaan tegangan baterai, dan arah tiap gerakan di air dangkal.
+<p align="center"><sub>Dibangun oleh tim TERU, Universitas Bangka Belitung — Teknik Elektro.</sub></p>
