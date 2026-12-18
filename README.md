@@ -53,6 +53,89 @@ Bluetooth LE — tanpa membuka hull, tanpa kabel, tanpa Wi-Fi.
 
 ---
 
+## Aplikasi Android Bisa Apa Saja
+
+Aplikasi **Sauvac Teru** adalah panel kendali lengkap robot dari HP.
+Aplikasi tidak menyimpan kebenaran sendiri: semua nilai tampil sesudah
+dibaca balik dari robot, dan keadaan kosong ditampilkan sebagai kosong.
+
+### Halaman Robot
+
+- Memindai dan menyambungkan robot berawalan `SAUVAC-` lewat Bluetooth LE
+- Pairing PIN tim **0000** (passkey BLE `000000`), bonding tersimpan
+- Telemetri langsung: kedalaman MS5803, target kedalaman, roll, pitch,
+  laju yaw, tegangan baterai, dan sebab abort terakhir
+- Tombol **STOP DARURAT** yang terkonfirmasi robot
+- Kalibrasi Permukaan, Kalibrasi Level, dan Kalibrasi Gyro
+- Operasi Autorun dengan konfirmasi dua langkah dan hitung mundur robot
+- Pembaruan firmware dari berkas, hanya saat disarmed, firmware lama
+  tetap aktif bila transfer atau CRC32 gagal
+
+### Halaman Parameter
+
+- **87 parameter** dibangun otomatis dari daftar firmware, berkelompok:
+  Keselamatan, PID Kedalaman, PID Roll, PID Pitch, Gerak, Thruster
+  T1–T6, ESC, Trim Pasangan, Kalibrasi, Autorun, Mode Tes, dan Pairing
+- Pencarian nama atau label parameter
+- Slider dan kotak angka yang selalu sinkron, lengkap dengan rentang
+  aman, satuan, dan penjelasan tiap parameter
+- Alur aman: ubah nilai menjadi pending, lalu Terapkan atau Simpan;
+  penanda belum disimpan hilang sesudah terbaca balik dari robot
+- Profil bernama: simpan kumpulan setting, terapkan, ekspor dan impor
+  JSON untuk dibagikan ke HP anggota tim lain
+- Dua batas daya terpisah: Limit Daya untuk misi dan Daya Mode Tes
+  untuk tes motor
+
+### Halaman Misi
+
+- Menyusun jalur langkah demi langkah: menyelam, naik, maju, mundur,
+  geser kiri/kanan, putar kiri/kanan, dan diam melayang
+- Tiap langkah punya daya, durasi, target kedalaman, dan mask motor
+  T1–T6 yang bisa dinyalakan atau dimatikan
+- Penimpaan parameter per langkah: Kp/Ki/Kd kedalaman, bias daya
+  apung, dan redaman putar khusus langkah itu
+- Sketsa jalur tampak atas dengan perkiraan jarak dan sudut dari
+  faktor kalibrasi, diberi label perkiraan bukan posisi pasti
+- Pemeriksaan sebelum kirim: misi kosong, langkah terakhir wajib
+  Naik, target tidak melewati kedalaman kolam, dan langkah bertarget
+  kedalaman wajib memakai thruster vertikal
+- Kirim ke robot lalu baca balik untuk memastikan misi di robot sama
+- Simpan lokal, buka misi tersimpan, dan buat misi baru
+
+### Halaman Tes
+
+- Peringatan keselamatan baling-baling sebelum Mode Tes terbuka
+- Posisi dan status thruster T1–T6 tampak atas dan tampak samping
+- **Tes Semua Motor** berurutan otomatis dengan penanda motor aktif
+- Tes motor individu: tahan tombol maju atau mundur, lepas berhenti,
+  pulsa ESC tampil langsung
+- Tandai arah tiap motor Benar atau Salah sebagai daftar periksa
+- Tes arah gerakan memakai mixer misi: menyelam, naik, maju, mundur,
+  geser, dan putar
+- Daya tes dibatasi Daya Mode Tes dan Limit Daya, maksimum 2 detik,
+  koneksi putus semua thruster netral
+- Simpan hasil tes bertanggal dan lihat riwayat daftar periksa
+
+### Halaman Laporan
+
+- Daftar log misi di robot dan unduh log kotak hitam sesudah robot naik
+- Kemajuan unduhan dari potongan yang diakui robot, diverifikasi CRC32
+- Ringkasan misi: durasi, kedalaman maksimum, langkah selesai, dan
+  sebab abort
+- Grafik kedalaman target lawan asli, roll, pitch, dan laju yaw
+- Log tersimpan lokal di HP untuk dibuka lagi tanpa robot
+- Ekspor CSV untuk dianalisa bersama tim
+
+### Lainnya
+
+- Tema terang dan gelap
+- Bekerja penuh offline, tanpa akun dan tanpa internet
+- Satu HP aktif pada satu waktu, HP anggota lain boleh bonding bergantian
+- Nilai lama ditandai tidak berlaku saat koneksi putus, tidak ada data
+  palsu yang tampil seolah data robot
+
+---
+
 ## Cara Kerja
 
 ```mermaid
