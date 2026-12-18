@@ -9,43 +9,36 @@
 
 namespace Config {
 
-constexpr uint32_t CONFIG_MAGIC = 0x41555631;  // 'AUV1'
+constexpr uint32_t CONFIG_MAGIC = 0x41555631;
 constexpr uint8_t CONFIG_VERSION = 9;
 constexpr size_t THRUSTER_COUNT = 6;
-constexpr size_t AXIS_COUNT = 6;  // Surge, Sway, Heave, Yaw, Pitch, Roll
+constexpr size_t AXIS_COUNT = 6;
 
-// Hardware Pins
 constexpr uint8_t DEFAULT_THRUSTER_PINS[THRUSTER_COUNT] = {2, 3, 4, 5, 6, 7};
 constexpr uint8_t I2C_SDA_PIN = 26;
 constexpr uint8_t I2C_SCL_PIN = 27;
 constexpr uint32_t I2C_CLOCK_HZ = 100000;
 
-// Pulse Spectrum & Polarity (Standard Marine ESC: 1000-1500-2000 us)
 constexpr uint16_t DEFAULT_PULSE_MIN_US = 1000;
 constexpr uint16_t DEFAULT_PULSE_NEUTRAL_US = 1500;
 constexpr uint16_t DEFAULT_PULSE_MAX_US = 2000;
 
-// Direction Polarity: T1, T2 (CW) = 1; T3, T4 (CCW) = 0; T5 (CW dive) = 0; T6 (CCW dive) = 1
 constexpr uint8_t DEFAULT_THRUSTER_REVERSE[THRUSTER_COUNT] = {1, 1, 0, 0, 0, 1};
 constexpr float DEFAULT_THRUSTER_TRIM[THRUSTER_COUNT] = {1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f};
 
-// Safety Limits & ESC Deadband
-constexpr uint8_t DEFAULT_POWER_LIMIT_PERCENT = 25;  // Default 25% safety cap for bench testing
-constexpr uint16_t DEFAULT_ESC_DEADBAND_US = 25;    // ESC deadband in microseconds (0-80)
-constexpr float DEFAULT_DIFF_HORIZ_TRIM = 0.0f;     // Differential trim Port (T1, T3) vs Starboard (T2, T4) (-20 to +20%)
-constexpr float DEFAULT_DIFF_VERT_TRIM = 0.0f;      // Differential trim T5 vs T6 (-20 to +20%)
+constexpr uint8_t DEFAULT_POWER_LIMIT_PERCENT = 25;
+constexpr uint16_t DEFAULT_ESC_DEADBAND_US = 25;
+constexpr float DEFAULT_DIFF_HORIZ_TRIM = 0.0f;
+constexpr float DEFAULT_DIFF_VERT_TRIM = 0.0f;
 
-// Auto-Run Timing Defaults
-constexpr uint8_t DEFAULT_AUTORUN_TARE_SEC = 3;     // Surface depth tare (seconds before launch)
-constexpr uint8_t DEFAULT_AUTORUN_LEVEL_SEC = 2;    // IMU level tare (seconds before launch)
+constexpr uint8_t DEFAULT_AUTORUN_TARE_SEC = 3;
+constexpr uint8_t DEFAULT_AUTORUN_LEVEL_SEC = 2;
 
-// Sensor Addresses
 constexpr uint8_t MPU6050_ADDR_PRIMARY = 0x68;
 constexpr uint8_t MPU6050_ADDR_SECONDARY = 0x69;
 constexpr uint8_t MS5803_ADDR_HIGH = 0x76;
 constexpr uint8_t MS5803_ADDR_LOW = 0x77;
 
-// Default PID Parameters (Responsive gains to break ESC deadband)
 constexpr float DEFAULT_PID_DEPTH_KP = 0.60f;
 constexpr float DEFAULT_PID_DEPTH_KI = 0.000f;
 constexpr float DEFAULT_PID_DEPTH_KD = 0.015f;
@@ -58,16 +51,13 @@ constexpr float DEFAULT_PID_PITCH_KP = 0.80f;
 constexpr float DEFAULT_PID_PITCH_KI = 0.000f;
 constexpr float DEFAULT_PID_PITCH_KD = 0.008f;
 
-// Mixer Matrix for 6-Thruster Vector Layout
-// Row: T1 (Rear-Left), T2 (Front-Right), T3 (Front-Left), T4 (Rear-Right), T5 (Mid-Right Vert), T6 (Mid-Left Vert)
-// Col: Surge, Sway, Heave, Yaw, Pitch, Roll
 constexpr float DEFAULT_MIXER[THRUSTER_COUNT][AXIS_COUNT] = {
-    { 1.0f, -1.0f,  0.0f, -1.0f,  0.0f,  0.0f}, // T1
-    { 1.0f, -1.0f,  0.0f,  1.0f,  0.0f,  0.0f}, // T2
-    { 1.0f,  1.0f,  0.0f, -1.0f,  0.0f,  0.0f}, // T3
-    { 1.0f,  1.0f,  0.0f,  1.0f,  0.0f,  0.0f}, // T4
-    { 0.0f,  0.0f,  1.0f,  0.0f,  0.0f,  1.0f}, // T5 (Right vertical)
-    { 0.0f,  0.0f,  1.0f,  0.0f,  0.0f, -1.0f}  // T6 (Left vertical)
+    { 1.0f, -1.0f,  0.0f, -1.0f,  0.0f,  0.0f},
+    { 1.0f, -1.0f,  0.0f,  1.0f,  0.0f,  0.0f},
+    { 1.0f,  1.0f,  0.0f, -1.0f,  0.0f,  0.0f},
+    { 1.0f,  1.0f,  0.0f,  1.0f,  0.0f,  0.0f},
+    { 0.0f,  0.0f,  1.0f,  0.0f,  0.0f,  1.0f},
+    { 0.0f,  0.0f,  1.0f,  0.0f,  0.0f, -1.0f}
 };
 
 struct ThrusterConfig {
@@ -92,68 +82,63 @@ struct Settings {
 
   ThrusterConfig thrusters[THRUSTER_COUNT];
 
-  // PID Parameters
   PidGains pidDepth;
   PidGains pidRoll;
   PidGains pidPitch;
 
-  // Calibration Offsets
   float pitchOffset;
   float rollOffset;
   float depthZeroPressureMbar;
   uint8_t depthZeroCalibrated;
-  float waterDensity;  // kg/m3
+  float waterDensity;
 
-  // Auto-Run Configuration
-  uint8_t autoRunEnabled;   // 0 = disabled, 1 = enabled on boot
-  uint8_t autoRunDelaySec;  // Countdown delay (3 to 60 seconds, default 10)
-  uint8_t autoRunTareSec;   // Surface depth tare (default: 3)
-  uint8_t autoRunLevelSec;  // IMU level tare (default: 2)
+  uint8_t autoRunEnabled;
+  uint8_t autoRunDelaySec;
+  uint8_t autoRunTareSec;
+  uint8_t autoRunLevelSec;
 
-  // Actuator Trims & Deadband
-  uint16_t escDeadbandUs;   // ESC deadband in microseconds (0-80, default 25)
-  float diffHorizTrim;      // Differential trim Port (T1, T3) vs Starboard (T2, T4) (-20.0 to +20.0, default 0.0)
-  float diffVertTrim;       // Differential trim T5 vs T6 (-20.0 to +20.0, default 0.0)
+  uint16_t escDeadbandUs;
+  float diffHorizTrim;
+  float diffVertTrim;
 
-  uint8_t autoDepthTareOnBoot;  // Capture surface pressure at startup
-  uint8_t autoImuLevelOnBoot;   // Capture level IMU offsets at startup
+  uint8_t autoDepthTareOnBoot;
+  uint8_t autoImuLevelOnBoot;
 
-  // --- v9: Bluetooth service mode, failsafe, and team parameters ---
-  char robotName[16];           // Advertised as SAUVAC-<robotName>
-  char blePin[8];               // 4 digits remembered by members, e.g. "0000"
-  uint8_t escBeepEnabled;       // ESC beep on pairing/disconnect/abort
-  uint8_t telemetryHz;          // BLE telemetry rate 1..20
-  uint8_t logHz;                // Black-box log rate 1..20
+  char robotName[16];
+  char blePin[8];
+  uint8_t escBeepEnabled;
+  uint8_t telemetryHz;
+  uint8_t logHz;
 
-  float maxDepthCm;             // Abort depth limit
-  float maxTiltDeg;             // Abort tilt limit (roll/pitch)
-  uint16_t maxMissionSec;       // Abort total mission duration
-  float batteryMinV;            // 0 = battery check off until wiring verified
-  uint8_t abortAction;          // 0 = surface, 1 = stop all
-  float poolDepthCm;            // Location pool depth for mission validation
+  float maxDepthCm;
+  float maxTiltDeg;
+  uint16_t maxMissionSec;
+  float batteryMinV;
+  uint8_t abortAction;
+  float poolDepthCm;
 
-  float yawDampKp;              // Yaw-rate damping from gyro Z (no compass)
-  float yawRateMaxDps;          // Soft yaw-rate limit
-  float buoyancyBiasPercent;    // Heave feed-forward against residual buoyancy
-  float depthToleranceCm;       // Target reached tolerance
-  float surfaceThresholdCm;     // Below this (stable) = at surface
-  float diveThresholdCm;        // Above this (stable) = submerged
-  float rampPercentPerSec;      // Thruster slew-rate limit, 0 = off
+  float yawDampKp;
+  float yawRateMaxDps;
+  float buoyancyBiasPercent;
+  float depthToleranceCm;
+  float surfaceThresholdCm;
+  float diveThresholdCm;
+  float rampPercentPerSec;
   float integralLimitDepth;
   float integralLimitRoll;
-  float pidOutputDeadband;      // Percent; kills limit cycle near level
+  float pidOutputDeadband;
 
-  float attitudeTauSec;         // Complementary filter time constant
-  float pressureTauSec;         // Pressure low-pass time constant, 0 = off
-  float gyroBiasDps[3];         // Calibrated gyro bias
+  float attitudeTauSec;
+  float pressureTauSec;
+  float gyroBiasDps[3];
   uint8_t gyroBiasCalibrated;
-  uint8_t ms5803Variant;        // 0=01BA 1=02BA 2=05BA (verify physically)
-  float depthSensorOffsetCm;    // Sensor depth below surface while floating
+  uint8_t ms5803Variant;
+  float depthSensorOffsetCm;
   float rollTrimTargetDeg;
   float pitchTrimTargetDeg;
 
-  uint8_t testPowerPercent;     // Mode Tes bench power cap
-  uint16_t testDurationMs;      // Mode Tes max duration, hard cap 2000
+  uint8_t testPowerPercent;
+  uint16_t testDurationMs;
 
   uint32_t checksum;
 };
@@ -335,7 +320,6 @@ inline bool saveSettings(Settings& s) {
   return EEPROM.commit();
 }
 
-// Layout EEPROM versi 8 persis seperti firmware lama, untuk migrasi aman.
 struct SettingsV8 {
   uint32_t magic;
   uint8_t version;
@@ -382,7 +366,6 @@ inline bool loadSettings(Settings& s) {
     return true;
   }
 
-  // Migrasi v8 -> v9: verifikasi checksum lama dulu, salin field per field.
   SettingsV8 old{};
   EEPROM.get(0, old);
   if (old.magic == CONFIG_MAGIC && old.version == 8 &&
@@ -416,10 +399,8 @@ inline bool loadSettings(Settings& s) {
     return saveSettings(s);
   }
 
-  // Versi lebih lama dari v8 tidak dimigrasi membabi buta: layout-nya tidak
-  // terverifikasi. Pakai bawaan aman dan laporkan gagal agar terlihat.
   loadDefaults(s);
   return false;
 }
 
-}  // namespace Config
+}

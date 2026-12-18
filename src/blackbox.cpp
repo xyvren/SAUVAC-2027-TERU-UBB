@@ -11,7 +11,7 @@ constexpr size_t kMaxLogs = 8;
 File activeFile;
 char activePath[48] = "";
 uint32_t sequence = 0;
-// Buffer RAM agar penulisan flash tidak mengganggu loop kontrol 50 Hz.
+
 char writeBuffer[1024];
 size_t writeLength = 0;
 
@@ -49,7 +49,6 @@ bool validLogName(const char* name) {
 
 String pathFor(const char* name) { return String(kDir) + "/" + name; }
 
-// Hapus log terlama bila melebihi batas, kecuali log yang baru selesai.
 void rotate() {
   String names[kMaxLogs + 4];
   size_t count = 0;
@@ -67,7 +66,7 @@ void rotate() {
   }
 }
 
-}  // namespace
+}
 
 uint32_t crc32(const uint8_t* data, size_t length, uint32_t crc) {
   crc = ~crc;
@@ -83,7 +82,7 @@ uint32_t crc32(const uint8_t* data, size_t length, uint32_t crc) {
 bool begin() {
   if (!LittleFS.begin()) return false;
   if (!LittleFS.exists(kDir)) LittleFS.mkdir(kDir);
-  // Nomor urut lanjut dari log terbesar yang ada agar nama tidak tertimpa.
+
   Dir dir = LittleFS.openDir(kDir);
   while (dir.next()) {
     const String name = dir.fileName();
@@ -206,4 +205,4 @@ bool remove(const char* name) {
   return LittleFS.remove(pathFor(name));
 }
 
-}  // namespace BlackBox
+}

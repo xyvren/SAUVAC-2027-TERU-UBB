@@ -234,13 +234,11 @@ bool parseJsonDoc(const JsonDocument& doc, Step* parsedSteps, size_t& parsedCoun
     }
     step.motorMask = mask;
 
-    // Langkah bertarget kedalaman wajib punya thruster vertikal (F9).
     if (step.targetCm > 0.0f && (mask & 0b110000) != 0b110000) {
       errMessage = "Step with depth target must include vertical thrusters T5 and T6.";
       return false;
     }
 
-    // Penimpaan parameter live per langkah: {"params":{"pid_depth_kp":0.8,...}}
     if (item.containsKey("params")) {
       JsonObjectConst params = item["params"].as<JsonObjectConst>();
       if (params.isNull()) {
@@ -397,7 +395,7 @@ bool saveJsonStringToPath(const String& jsonStr, const char* path, String& errMe
   return true;
 }
 
-}  // namespace
+}
 
 Action stringToAction(const String& str) {
   String s = str;
@@ -447,13 +445,13 @@ uint8_t getDefaultMotorMask(Action act, float targetCm) {
     case Action::DIVE:
     case Action::SURFACE:
     case Action::HOVER:
-      return 0b110000;  // T5, T6
+      return 0b110000;
     case Action::FORWARD:
     case Action::BACKWARD:
     case Action::TURN:
     case Action::SWAY_LEFT:
     case Action::SWAY_RIGHT:
-      return (targetCm > 0.0f) ? 0b111111 : 0b001111;  // T1-T4 (+ T5,T6 if depth target)
+      return (targetCm > 0.0f) ? 0b111111 : 0b001111;
     case Action::MOTOR_1:
       return (1 << 0);
     case Action::MOTOR_2:
@@ -609,4 +607,4 @@ String toJsonString() {
   return out;
 }
 
-}  // namespace Mission
+}

@@ -170,8 +170,7 @@ void calculatePressureAndTemperature() {
       (((sensitivity * rawPressure) / (1LL << 21)) - offset) / (1LL << 15);
 
   currentSensorData.temperatureC = static_cast<float>(temperature) / 100.0f;
-  // Rumus di atas mengikuti MS5803-01BA. Varian lain memakai skala PROM
-  // berbeda; pilihan varian di parameter wajib dicocokkan fisik oleh tim.
+
   currentSensorData.pressureMbar = static_cast<float>(pressure) / 10.0f;
 }
 
@@ -237,10 +236,10 @@ void initializeImu() {
 
   uint8_t identity = 0;
   if (readRegisters(imuAddress, 0x75, &identity, 1) && (identity == 0x68 || identity == 0x72 || identity == 0x70) &&
-      writeRegister(imuAddress, 0x6B, 0x00) &&  // Wake up
-      writeRegister(imuAddress, 0x1A, 0x03) &&  // DLPF 44Hz
-      writeRegister(imuAddress, 0x1B, 0x00) &&  // Gyro ±250 dps
-      writeRegister(imuAddress, 0x1C, 0x00)) {  // Accel ±2g
+      writeRegister(imuAddress, 0x6B, 0x00) &&
+      writeRegister(imuAddress, 0x1A, 0x03) &&
+      writeRegister(imuAddress, 0x1B, 0x00) &&
+      writeRegister(imuAddress, 0x1C, 0x00)) {
     currentSensorData.imuReady = true;
     attitudeInitialized = false;
   } else {
@@ -285,8 +284,7 @@ void updateImu(uint32_t now, const Config::Settings& settings) {
     currentSensorData.rawRoll = accelRoll;
     attitudeInitialized = true;
   } else {
-    // Alpha dari dt dengan tau tetap: sifat filter tidak berubah mengikuti
-    // beban loop (perbaikan F8).
+
     const float tau = settings.attitudeTauSec > 0.01f ? settings.attitudeTauSec : 0.5f;
     const float alpha = tau / (tau + elapsedSeconds);
     currentSensorData.rawPitch =
@@ -305,7 +303,7 @@ void publishState() {
   critical_section_exit(&stateLock);
 }
 
-}  // namespace
+}
 
 void begin() {
   critical_section_init(&stateLock);
@@ -318,7 +316,7 @@ void begin() {
   }
   Wire1.begin();
   Wire1.setClock(Config::I2C_CLOCK_HZ);
-  Wire1.setTimeout(25);  // ms; bus macet tidak menggantung loop (F4)
+  Wire1.setTimeout(25);
   currentSensorData.i2cReady = true;
 
   initializeImu();
@@ -343,11 +341,9 @@ void update(const Config::Settings& settings) {
     currentSensorData.pressureMbar = filteredPressureMbar;
   }
 
-  // Apply calibration offsets
   currentSensorData.pitch = currentSensorData.rawPitch - settings.pitchOffset;
   currentSensorData.roll = currentSensorData.rawRoll - settings.rollOffset;
 
-  // Calculate depth if zero calibrated
   if (currentSensorData.pressureReady && settings.depthZeroCalibrated && settings.depthZeroPressureMbar > 0.0f) {
     const float deltaP = currentSensorData.pressureMbar - settings.depthZeroPressureMbar;
     const float depth = (deltaP * 10000.0f) / (settings.waterDensity * 9.80665f) +
@@ -357,7 +353,6 @@ void update(const Config::Settings& settings) {
     currentSensorData.depthCm = 0.0f;
   }
 
-  // Timestamp jujur per sensor (F7): hanya maju saat sampel berhasil.
   currentSensorData.lastUpdateMs =
       currentSensorData.imuLastMs > currentSensorData.pressureLastMs
           ? currentSensorData.imuLastMs
@@ -372,7 +367,6 @@ void update(const Config::Settings& settings) {
     currentSensorData.submerged = false;
   }
 
-  // Auto-retry offline sensors periodically
   if (!currentSensorData.imuReady && now - lastImuRetryAt >= SENSOR_RETRY_INTERVAL_MS) {
     lastImuRetryAt = now;
     initializeImu();
@@ -405,9 +399,7 @@ bool robotStableForCalibration(const SensorData& s) {
 }
 
 namespace {
-// Kumpulkan sampel stabil selama jendela singkat. Loop utama tetap jalan
-// lewat callback? Tidak: fungsi ini memblokir maks timeoutMs, jadi hanya
-// dipanggil saat disarmed (mode servis / hitung mundur, thruster netral).
+
 bool collectStable(Config::Settings& settings, uint32_t timeoutMs,
                    float& avgPressure, float& avgPitch, float& avgRoll,
                    float avgGyro[3]) {
@@ -417,7 +409,7 @@ bool collectStable(Config::Settings& settings, uint32_t timeoutMs,
   double sumP = 0, sumPitch = 0, sumRoll = 0, sumG[3] = {0, 0, 0};
   float firstP = 0, firstPitch = 0, firstRoll = 0;
   while (millis() - started < timeoutMs) {
-    watchdog_update();  // kalibrasi disarmed, thruster netral
+    watchdog_update();
     update(settings);
     SensorData s{};
     snapshot(s);
@@ -446,7 +438,7 @@ bool collectStable(Config::Settings& settings, uint32_t timeoutMs,
     sumP += s.pressureMbar;
     sumPitch += s.rawPitch;
     sumRoll += s.rawRoll;
-    // Bias lama ditambah kembali agar hasil adalah bias total.
+
     sumG[0] += s.gyroDps[0] + settings.gyroBiasDps[0];
     sumG[1] += s.gyroDps[1] + settings.gyroBiasDps[1];
     sumG[2] += s.gyroDps[2] + settings.gyroBiasDps[2];
@@ -462,7 +454,7 @@ bool collectStable(Config::Settings& settings, uint32_t timeoutMs,
   }
   return false;
 }
-}  // namespace
+}
 
 bool calibrateDepthZeroStable(Config::Settings& settings, uint32_t timeoutMs) {
   float p = 0, pitch = 0, roll = 0, gyro[3] = {0, 0, 0};
@@ -488,4 +480,4 @@ bool calibrateGyroBiasStable(Config::Settings& settings, uint32_t timeoutMs) {
   return true;
 }
 
-}  // namespace Sensors
+}

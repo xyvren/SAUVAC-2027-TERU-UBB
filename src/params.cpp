@@ -96,8 +96,7 @@ const Def kTable[] = {
     {"telemetry_hz", "Laju Telemetri", "Pairing", "int", "Hz", 1.0f, 20.0f, 5.0f, Apply::LIVE, "Laju kirim telemetri ke aplikasi.", "", OFF(telemetryHz), 1},
     {"log_hz", "Laju Catat Log", "Pairing", "int", "Hz", 1.0f, 20.0f, 10.0f, Apply::IDLE_ONLY, "Laju perekaman log kotak hitam saat misi.", "", OFF(logHz), 1},
 };
-}  // namespace
-
+}
 
 const Def* table(size_t& count) {
   count = sizeof(kTable) / sizeof(kTable[0]);
@@ -157,7 +156,7 @@ String num(float v) {
   }
   return String(buf);
 }
-}  // namespace
+}
 
 String oneJson(const Def& def, const Config::Settings& active,
                const Config::Settings& pending) {
@@ -200,4 +199,4 @@ String listJson(const Config::Settings& active, const Config::Settings& pending)
   return out;
 }
 
-}  // namespace Params
+}

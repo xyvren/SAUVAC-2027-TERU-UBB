@@ -9,7 +9,6 @@
 #include "mission.h"
 #include "params.h"
 
-// BTstack Arduino-Pico (earlephilhower). UUID persis kontrak prompt.
 #include <BTstackLib.h>
 #include <ble/att_server.h>
 #include <ble/sm.h>
@@ -34,7 +33,7 @@ bool radioOn = false;
 bool stackStarted = false;
 
 String commandAssembly;
-String fileAssembly;  // isi berkas misi yang sedang diterima (maks 3500)
+String fileAssembly;
 bool receivingMission = false;
 uint32_t missionExpectedSize = 0;
 uint32_t missionExpectedCrc = 0;
@@ -46,7 +45,7 @@ struct Outgoing {
   uint8_t sequence = 0;
 };
 std::vector<Outgoing> outQueue;
-size_t chunkPayload = 480;  // MTU aplikasi 517; mengecil bila ditolak
+size_t chunkPayload = 480;
 
 void queueMessage(uint16_t handle, const String& payload) {
   if (!isConnected) return;
@@ -218,7 +217,7 @@ void handleCommand(const String& json) {
       sendResponse(okJson(id, "\"mission\":" + Mission::toJsonString()));
       return;
     }
-    // Transfer berkas: ukuran + CRC dulu, isi lewat karakteristik Berkas.
+
     missionExpectedSize = doc["size"] | 0;
     missionExpectedCrc = doc["crc32"] | 0;
     if (missionExpectedSize == 0 || missionExpectedSize > 3500) {
@@ -325,7 +324,7 @@ void handleCommand(const String& json) {
     return;
   }
   if (strncmp(op, "firmware.", 9) == 0) {
-    // Tahap akhir menurut dokumen: jangan pura-pura berhasil.
+
     sendResponse(errorJson(
         id, "not_implemented",
         "Ganti firmware lewat Bluetooth belum diimplementasikan pada tahap ini"));
@@ -364,8 +363,6 @@ void handleFileChunk(const uint8_t* data, size_t length) {
   fileAssembly = "";
 }
 
-// Bingkai potongan: byte0 nomor urut, byte1 = 1 bila potongan terakhir.
-// characteristic_id yang kita tetapkan saat addGATTCharacteristicDynamic.
 constexpr uint16_t kIdTelemetry = 1;
 constexpr uint16_t kIdCommand = 2;
 constexpr uint16_t kIdResponse = 3;
@@ -373,13 +370,11 @@ constexpr uint16_t kIdFile = 4;
 
 void onFramedWrite(uint16_t attHandle, const uint8_t* data, uint16_t length) {
   if (length < 2) return;
-  // BTstackLib mengabaikan characteristic_id dan meneruskan ATT handle
-  // asli ke callback, jadi bandingkan dengan handle hasil pendaftaran.
-  // Tulis CCCD (mengaktifkan notify) handle-nya berbeda dan diabaikan.
+
   const bool last = data[1] == 1;
   if (attHandle == commandHandle) {
     if (data[0] == '{') {
-      // Toleransi: aplikasi yang mengirim JSON mentah tanpa bingkai.
+
       handleCommand(String(reinterpret_cast<const char*>(data), length));
       return;
     }
@@ -400,8 +395,8 @@ int gattWriteCallback(uint16_t valueHandle, uint8_t* buffer, uint16_t size) {
   return 0;
 }
 
-uint16_t gattReadCallback(uint16_t /*valueHandle*/, uint8_t* /*buffer*/,
-                          uint16_t /*bufferSize*/) {
+uint16_t gattReadCallback(uint16_t , uint8_t* ,
+                          uint16_t ) {
   return 0;
 }
 
@@ -412,13 +407,13 @@ void deviceConnectedCallback(BLEStatus status, BLEDevice* device) {
   App::onBleConnected();
 }
 
-void deviceDisconnectedCallback(BLEDevice* /*device*/) {
+void deviceDisconnectedCallback(BLEDevice* ) {
   isConnected = false;
   connectionHandle = 0;
   outQueue.clear();
   commandAssembly = "";
   receivingMission = false;
-  App::onBleDisconnected();  // termasuk menghentikan Mode Tes
+  App::onBleDisconnected();
   if (radioOn) BTstack.startAdvertising();
 }
 
@@ -439,7 +434,7 @@ void pumpOutgoing() {
   const uint8_t status =
       att_server_notify(connectionHandle, msg.handle, frame, take + 2);
   if (status != 0) {
-    // MTU mungkin lebih kecil: perkecil potongan dan coba lagi nanti.
+
     if (chunkPayload > 160) chunkPayload = chunkPayload / 2;
     att_server_request_can_send_now_event(connectionHandle);
     return;
@@ -449,7 +444,7 @@ void pumpOutgoing() {
   if (last) outQueue.erase(outQueue.begin());
 }
 
-}  // namespace
+}
 
 void begin() {
   BTstack.setBLEDeviceConnectedCallback(deviceConnectedCallback);
@@ -467,8 +462,6 @@ void begin() {
   fileHandle = BTstack.addGATTCharacteristicDynamic(
       new UUID(kFileUuid), ATT_PROPERTY_WRITE | ATT_PROPERTY_NOTIFY, kIdFile);
 
-  // Pairing: passkey tetap dari parameter (bawaan 0000 -> BLE 000000),
-  // bonding wajib, satu koneksi aktif.
   const int pin = atoi(App::settings().blePin);
   sm_set_io_capabilities(IO_CAPABILITY_DISPLAY_ONLY);
   sm_set_authentication_requirements(SM_AUTHREQ_BONDING |
@@ -487,7 +480,7 @@ void begin() {
 void update() {
   if (!stackStarted) return;
   BTstack.loop();
-  // Kirim beberapa potongan per putaran agar loop kontrol tidak tersendat.
+
   for (int i = 0; i < 16; ++i) pumpOutgoing();
 }
 
@@ -499,8 +492,7 @@ void setRadioEnabled(bool enabled) {
   if (enabled) {
     BTstack.startAdvertising();
   } else {
-    // Berhenti mengiklankan dan putuskan koneksi: radio servis mati
-    // selama misi. Chip CYW43 tidak dimatikan total pada tahap ini.
+
     BTstack.stopAdvertising();
     if (isConnected && connectionHandle != 0) {
       gap_disconnect(connectionHandle);
@@ -513,7 +505,7 @@ bool radioEnabled() { return radioOn; }
 
 void notifyTelemetry(const String& json) {
   if (!isConnected) return;
-  // Telemetri lama tidak menumpuk: hanya satu antrean telemetri.
+
   for (auto it = outQueue.begin(); it != outQueue.end(); ++it) {
     if (it->handle == telemetryHandle) {
       outQueue.erase(it);
@@ -523,4 +515,4 @@ void notifyTelemetry(const String& json) {
   queueMessage(telemetryHandle, json);
 }
 
-}  // namespace BleApp
+}

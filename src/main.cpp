@@ -12,10 +12,6 @@
 #include "params.h"
 #include "sensors.h"
 
-// Firmware SAUVAC mode servis Bluetooth.
-// Wi-Fi, simulator/HIL, injeksi sensor, dan CLI perintah bebas sudah dihapus.
-// Serial hanya keluaran log, bukan jalur perintah.
-
 namespace {
 
 Config::Settings settings{};
@@ -43,26 +39,22 @@ uint32_t lastLogMs = 0;
 uint32_t lastTelemetryMs = 0;
 uint32_t lastOutputMs = 0;
 
-// Hitung mundur autorun
 uint32_t countdownStartedMs = 0;
 bool countdownCalibrated = false;
 float countdownStartPressure = 0.0f;
 
-// Mode Tes: sesi keras maksimum durasi parameter, tidak bisa diperpanjang
-// dengan mengirim perintah berulang.
 uint32_t testStartedMs = 0;
 uint32_t testUntilMs = 0;
-int testMotorId = 0;  // 1..6, 0 = arah gerakan
+int testMotorId = 0;
 float testAxes[Config::AXIS_COUNT] = {};
 uint16_t testPulse = 1500;
 bool testNeedsRelease = false;
 
-// Bunyi ESC pola beep, hanya disarmed dan pulsa netral.
 int beepRemaining = 0;
 uint32_t beepPhaseUntilMs = 0;
 bool beepDetached = false;
 
-constexpr uint32_t OUTPUT_INTERVAL_MS = 20;  // loop kontrol 50 Hz
+constexpr uint32_t OUTPUT_INTERVAL_MS = 20;
 constexpr uint32_t SENSOR_STALE_MS = 500;
 
 void logLine(const char* tag, const String& message) {
@@ -97,8 +89,6 @@ bool attachThrusters() {
   return true;
 }
 
-// Trim diterapkan SEBELUM jepitan akhir limit daya (perbaikan F5):
-// hasil akhir tidak pernah melewati powerLimitPercent.
 uint16_t calculateTargetPulse(size_t index, float powerPercent) {
   const auto& t = settings.thrusters[index];
   const float limit = static_cast<float>(settings.powerLimitPercent);
@@ -126,8 +116,6 @@ uint16_t calculateTargetPulse(size_t index, float powerPercent) {
                 static_cast<int32_t>(t.pulseMax)));
 }
 
-// Mixer dengan normalisasi saturasi (prioritas terjaga karena semua sumbu
-// diskala bersama) dan ramp per thruster (perbaikan F6).
 void updateThrusters(const float axes[Config::AXIS_COUNT], float dt,
                      uint8_t motorMask = 0x3F) {
   const float cap = static_cast<float>(settings.powerLimitPercent);
@@ -182,9 +170,6 @@ void requestBeep(int count) {
   beepDetached = false;
 }
 
-// ESC berbunyi dari urutan inisialisasi pada pulsa netral: lepas sinyal
-// sebentar lalu pasang lagi di netral. Tidak pernah perintah throttle.
-// Kemampuan bunyi bergantung firmware ESC, wajib diuji di meja.
 void updateBeep(uint32_t now) {
   if (beepRemaining <= 0) return;
   if (mode != Mode::SERVICE) {
@@ -289,7 +274,7 @@ void startMissionNow(uint32_t now) {
   depthRateFiltered = 0.0f;
   const Mission::Step* step = Mission::getStep(0);
   lockedDepthCm = step && step->targetCm > 0.0f ? step->targetCm : 0.0f;
-  // Radio mati selama misi, log kotak hitam mulai merekam.
+
   BleApp::setRadioEnabled(false);
   BlackBox::startMission(Params::listJson(settings, settings),
                          Mission::toJsonString());
@@ -305,7 +290,6 @@ void updateCountdown(uint32_t now) {
   const int remaining = static_cast<int>(settings.autoRunDelaySec) -
                         static_cast<int>(elapsedSec);
 
-  // Batal bila robot diangkat atau dimiringkan ekstrem selama hitung mundur.
   if (sensor.imuReady &&
       (fabsf(sensor.roll) > settings.maxTiltDeg ||
        fabsf(sensor.pitch) > settings.maxTiltDeg)) {
@@ -323,8 +307,7 @@ void updateCountdown(uint32_t now) {
   }
 
   if (!countdownCalibrated && remaining <= settings.autoRunTareSec) {
-    // Tare stabil di akhir jeda (Bab 8B): robot mengapung bebas, bacaan
-    // dirata-rata, bukan reset membabi buta saat power menyala.
+
     Config::Settings calibrated = settings;
     const bool depthOk = Sensors::calibrateDepthZeroStable(calibrated, 3500);
     const bool levelOk = depthOk && Sensors::calibrateImuLevelStable(calibrated, 3500);
@@ -396,7 +379,7 @@ void updateMission(float dt, uint32_t now) {
   const Mission::Step* step = Mission::getStep(currentStepIndex);
   const uint32_t stepElapsedMs = now - stepStartedMs;
   bool stepDone = stepElapsedMs >= static_cast<uint32_t>(step->durationSec * 1000.0f);
-  // Syarat selesai nyata untuk menyelam/naik, bukan hanya waktu (F9).
+
   if (!stepDone && step->action == Mission::Action::DIVE && step->targetCm > 0.0f &&
       fabsf(sensor.depthCm - step->targetCm) <= settings.depthToleranceCm) {
     if (stepTargetStableSinceMs == 0) stepTargetStableSinceMs = now;
@@ -453,7 +436,7 @@ void updateMission(float dt, uint32_t now) {
 
   const float axes[Config::AXIS_COUNT] = {surge, sway, heave, yaw, 0.0f,
                                           rollOutput(sensor, dt)};
-  // Langkah tes motor di dalam misi tidak dibuka lagi: motor mask saja.
+
   updateThrusters(axes, dt, step->motorMask);
 
   if (now - lastLogMs >= 1000UL / max<uint8_t>(settings.logHz, 1)) {
@@ -519,7 +502,7 @@ bool startTestCommon(String& message) {
   return true;
 }
 
-}  // namespace
+}
 
 namespace App {
 
@@ -672,7 +655,7 @@ bool applyPending(String& message) {
     message = "Kumpulan parameter pending tidak sah";
     return false;
   }
-  // Parameter reboot tetap pending sampai restart; sisanya diterapkan.
+
   Config::Settings next = ::pending;
   size_t count = 0;
   const Params::Def* defs = Params::table(count);
@@ -771,7 +754,7 @@ void onBleDisconnected() {
   requestBeep(2);
 }
 
-}  // namespace App
+}
 
 void setup() {
   Serial.begin(115200);
@@ -789,12 +772,11 @@ void setup() {
   BlackBox::begin();
   BleApp::begin();
 
-  // Hardware watchdog (F4): loop macet = reset, PWM terakhir tidak abadi.
   watchdog_enable(1000, true);
 
   if (settings.autoRunEnabled) {
     String message;
-    // Beri sensor waktu bangun sebelum preflight autorun boot.
+
     const uint32_t started = millis();
     while (millis() - started < 1500) {
       watchdog_update();
@@ -812,7 +794,7 @@ void setup() {
 void loop() {
   watchdog_update();
   const uint32_t now = millis();
-  // Serial hanya log keluar. Masukan serial dibuang, bukan perintah.
+
   while (Serial.available() > 0) Serial.read();
 
   BleApp::update();
