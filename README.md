@@ -3,6 +3,12 @@
 </p>
 
 <p align="center">
+  <img src="assets/logo-ubb.png" alt="Logo Universitas Bangka Belitung" height="110">
+  &nbsp;&nbsp;&nbsp;
+  <img src="https://img.shields.io/badge/TEKNIK_ELEKTRO-Universitas_Bangka_Belitung-1D4ED8?style=for-the-badge&logoColor=white" alt="Teknik Elektro UBB">
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Platform-Raspberry_Pi_Pico_W-C51A4A?style=for-the-badge&logo=raspberrypi&logoColor=white" alt="Raspberry Pi Pico W">
   <img src="https://img.shields.io/badge/Bluetooth-LE-0082FC?style=for-the-badge&logo=bluetooth&logoColor=white" alt="Bluetooth LE">
   <img src="https://img.shields.io/badge/Thruster-6x_ESC-C2410C?style=for-the-badge" alt="6 Thruster">
@@ -133,6 +139,190 @@ dibaca balik dari robot, dan keadaan kosong ditampilkan sebagai kosong.
 - Satu HP aktif pada satu waktu, HP anggota lain boleh bonding bergantian
 - Nilai lama ditandai tidak berlaku saat koneksi putus, tidak ada data
   palsu yang tampil seolah data robot
+
+---
+
+## Fungsi Setiap Parameter
+
+87 parameter firmware, dikelompokkan seperti tampil di aplikasi. Kelas ubah: **LIVE** bisa diubah kapan saja, **IDLE_ONLY** hanya saat servis disarmed, **REBOOT** berlaku sesudah robot dinyalakan ulang, **READONLY** hanya informasi.
+
+
+### Keselamatan (7)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Limit Daya** `power_limit` | Batas daya maksimum semua thruster. | 1–100 % | 25 % | LIVE |
+| **Batas Kedalaman Abort** `max_depth_cm` | Robot abort bila lebih dalam dari ini. | 20–1000 cm | 200 cm | IDLE_ONLY |
+| **Batas Kemiringan Abort** `max_tilt_deg` | Robot abort bila miring melewati ini. | 15–85 deg | 60 deg | IDLE_ONLY |
+| **Batas Total Misi** `max_mission_sec` | Misi abort bila berjalan lebih lama dari ini. | 10–3600 detik | 600 detik | IDLE_ONLY |
+| **Tegangan Baterai Minimum** `battery_min_v` | 0 berarti cek baterai mati sampai jalur ukurnya terverifikasi. | 0–30 V | 0 V | IDLE_ONLY |
+| **Aksi Saat Abort** `abort_action` | Yang dilakukan robot sesudah abort. | 0–1 | 0 | IDLE_ONLY |
+| **Kedalaman Kolam Lokasi** `pool_depth_cm` | Target misi tidak boleh melewati kedalaman kolam. | 20–1000 cm | 200 cm | IDLE_ONLY |
+
+### PID Kedalaman (3)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Kp Kedalaman** `pid_depth_kp` | Koreksi dari error kedalaman sekarang. | 0–5 | 0.6 | LIVE |
+| **Ki Kedalaman** `pid_depth_ki` | Tabungan error kedalaman lama. | 0–5 | 0 | LIVE |
+| **Kd Kedalaman** `pid_depth_kd` | Rem antisipasi perubahan kedalaman. | 0–5 | 0.015 | LIVE |
+
+### PID Roll (3)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Kp Roll** `pid_roll_kp` | Koreksi dari error roll sekarang. | 0–5 | 0.8 | LIVE |
+| **Ki Roll** `pid_roll_ki` | Tabungan error roll lama. | 0–5 | 0 | LIVE |
+| **Kd Roll** `pid_roll_kd` | Rem antisipasi perubahan roll. | 0–5 | 0.008 | LIVE |
+
+### PID Pitch (3)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Kp Pitch** `pid_pitch_kp` | Koreksi dari error pitch sekarang. Pitch hanya-baca sampai otoritas thruster terverifikasi fisik. | 0–5 | 0.8 | READONLY |
+| **Ki Pitch** `pid_pitch_ki` | Tabungan error pitch lama. Pitch hanya-baca sampai otoritas thruster terverifikasi fisik. | 0–5 | 0 | READONLY |
+| **Kd Pitch** `pid_pitch_kd` | Rem antisipasi perubahan pitch. Pitch hanya-baca sampai otoritas thruster terverifikasi fisik. | 0–5 | 0.008 | READONLY |
+
+### Gerak (10)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Redaman Putar (Gyro Z)** `yaw_damp_kp` | Meredam putaran liar. Bukan penahan arah, robot belum punya kompas. | 0–5 | 0.3 | LIVE |
+| **Batas Laju Putar** `yaw_rate_max` | Laju putar lunak maksimum. | 5–360 deg/detik | 60 deg/detik | LIVE |
+| **Bias Daya Apung** `buoyancy_bias` | Daya heave tetap melawan sisa berat atau apung robot. | -50–50 % | 0 % | LIVE |
+| **Toleransi Target Kedalaman** `depth_tolerance_cm` | Target dianggap tercapai dalam jarak ini. | 1–50 cm | 5 cm | LIVE |
+| **Ramp Thruster** `ramp_percent_sec` | Kecepatan perubahan daya thruster. 0 berarti tanpa ramp. | 0–1000 %/detik | 120 %/detik | LIVE |
+| **Batas Integral Kedalaman** `integral_limit_depth` | Anti-windup integral PID kedalaman. | 0–500 | 50 | LIVE |
+| **Batas Integral Roll** `integral_limit_roll` | Anti-windup integral PID roll. | 0–500 | 30 | LIVE |
+| **Zona Mati Keluaran PID** `pid_deadband` | Keluaran PID sekecil ini dianggap nol agar tidak berosilasi. | 0–10 % | 0.5 % | LIVE |
+| **Target Trim Roll** `roll_trim_target` | Kemiringan roll yang dijaga PID. | -30–30 deg | 0 deg | LIVE |
+| **Target Trim Pitch** `pitch_trim_target` | Hanya-baca sampai pitch terverifikasi fisik. | -30–30 deg | 0 deg | READONLY |
+
+### Thruster T1 (6)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Pin T1** `t1_pin` | Pin PWM thruster. Berlaku setelah restart. | 2–22 GP | 2 GP | REBOOT |
+| **Pulsa Min T1** `t1_pulse_min` | Pulsa ESC minimum. | 800–1400 us | 1000 us | IDLE_ONLY |
+| **Pulsa Netral T1** `t1_pulse_neutral` | Pulsa ESC netral atau berhenti. | 1400–1600 us | 1500 us | IDLE_ONLY |
+| **Pulsa Max T1** `t1_pulse_max` | Pulsa ESC maksimum. | 1600–2200 us | 2000 us | IDLE_ONLY |
+| **Reverse T1** `t1_reverse` | Balik arah putar thruster ini. | 0–1 | 1 | IDLE_ONLY |
+| **Trim T1** `t1_trim` | Pengali kekuatan thruster ini, tetap dijepit limit daya. | 0.1–2.5 x | 1 x | IDLE_ONLY |
+
+### Thruster T2 (6)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Pin T2** `t2_pin` | Pin PWM thruster. Berlaku setelah restart. | 2–22 GP | 3 GP | REBOOT |
+| **Pulsa Min T2** `t2_pulse_min` | Pulsa ESC minimum. | 800–1400 us | 1000 us | IDLE_ONLY |
+| **Pulsa Netral T2** `t2_pulse_neutral` | Pulsa ESC netral atau berhenti. | 1400–1600 us | 1500 us | IDLE_ONLY |
+| **Pulsa Max T2** `t2_pulse_max` | Pulsa ESC maksimum. | 1600–2200 us | 2000 us | IDLE_ONLY |
+| **Reverse T2** `t2_reverse` | Balik arah putar thruster ini. | 0–1 | 1 | IDLE_ONLY |
+| **Trim T2** `t2_trim` | Pengali kekuatan thruster ini, tetap dijepit limit daya. | 0.1–2.5 x | 1 x | IDLE_ONLY |
+
+### Thruster T3 (6)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Pin T3** `t3_pin` | Pin PWM thruster. Berlaku setelah restart. | 2–22 GP | 4 GP | REBOOT |
+| **Pulsa Min T3** `t3_pulse_min` | Pulsa ESC minimum. | 800–1400 us | 1000 us | IDLE_ONLY |
+| **Pulsa Netral T3** `t3_pulse_neutral` | Pulsa ESC netral atau berhenti. | 1400–1600 us | 1500 us | IDLE_ONLY |
+| **Pulsa Max T3** `t3_pulse_max` | Pulsa ESC maksimum. | 1600–2200 us | 2000 us | IDLE_ONLY |
+| **Reverse T3** `t3_reverse` | Balik arah putar thruster ini. | 0–1 | 0 | IDLE_ONLY |
+| **Trim T3** `t3_trim` | Pengali kekuatan thruster ini, tetap dijepit limit daya. | 0.1–2.5 x | 1 x | IDLE_ONLY |
+
+### Thruster T4 (6)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Pin T4** `t4_pin` | Pin PWM thruster. Berlaku setelah restart. | 2–22 GP | 5 GP | REBOOT |
+| **Pulsa Min T4** `t4_pulse_min` | Pulsa ESC minimum. | 800–1400 us | 1000 us | IDLE_ONLY |
+| **Pulsa Netral T4** `t4_pulse_neutral` | Pulsa ESC netral atau berhenti. | 1400–1600 us | 1500 us | IDLE_ONLY |
+| **Pulsa Max T4** `t4_pulse_max` | Pulsa ESC maksimum. | 1600–2200 us | 2000 us | IDLE_ONLY |
+| **Reverse T4** `t4_reverse` | Balik arah putar thruster ini. | 0–1 | 0 | IDLE_ONLY |
+| **Trim T4** `t4_trim` | Pengali kekuatan thruster ini, tetap dijepit limit daya. | 0.1–2.5 x | 1 x | IDLE_ONLY |
+
+### Thruster T5 (6)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Pin T5** `t5_pin` | Pin PWM thruster. Berlaku setelah restart. | 2–22 GP | 6 GP | REBOOT |
+| **Pulsa Min T5** `t5_pulse_min` | Pulsa ESC minimum. | 800–1400 us | 1000 us | IDLE_ONLY |
+| **Pulsa Netral T5** `t5_pulse_neutral` | Pulsa ESC netral atau berhenti. | 1400–1600 us | 1500 us | IDLE_ONLY |
+| **Pulsa Max T5** `t5_pulse_max` | Pulsa ESC maksimum. | 1600–2200 us | 2000 us | IDLE_ONLY |
+| **Reverse T5** `t5_reverse` | Balik arah putar thruster ini. | 0–1 | 0 | IDLE_ONLY |
+| **Trim T5** `t5_trim` | Pengali kekuatan thruster ini, tetap dijepit limit daya. | 0.1–2.5 x | 1 x | IDLE_ONLY |
+
+### Thruster T6 (6)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Pin T6** `t6_pin` | Pin PWM thruster. Berlaku setelah restart. | 2–22 GP | 7 GP | REBOOT |
+| **Pulsa Min T6** `t6_pulse_min` | Pulsa ESC minimum. | 800–1400 us | 1000 us | IDLE_ONLY |
+| **Pulsa Netral T6** `t6_pulse_neutral` | Pulsa ESC netral atau berhenti. | 1400–1600 us | 1500 us | IDLE_ONLY |
+| **Pulsa Max T6** `t6_pulse_max` | Pulsa ESC maksimum. | 1600–2200 us | 2000 us | IDLE_ONLY |
+| **Reverse T6** `t6_reverse` | Balik arah putar thruster ini. | 0–1 | 1 | IDLE_ONLY |
+| **Trim T6** `t6_trim` | Pengali kekuatan thruster ini, tetap dijepit limit daya. | 0.1–2.5 x | 1 x | IDLE_ONLY |
+
+### ESC (1)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Deadband ESC** `esc_deadband_us` | Lebar zona mati ESC di sekitar netral. | 0–80 us | 25 us | IDLE_ONLY |
+
+### Trim Pasangan (2)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Trim Horizontal Kiri-Kanan** `diff_horiz_trim` | Keseimbangan thruster kiri lawan kanan. | -20–20 % | 0 % | LIVE |
+| **Trim Vertikal T5-T6** `diff_vert_trim` | Keseimbangan thruster vertikal T5 lawan T6. | -20–20 % | 0 % | LIVE |
+
+### Kalibrasi (5)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Offset Pitch** `pitch_offset` | Hasil kalibrasi level, diubah lewat tombol kalibrasi. | -90–90 deg | 0 deg | READONLY |
+| **Offset Roll** `roll_offset` | Hasil kalibrasi level, diubah lewat tombol kalibrasi. | -90–90 deg | 0 deg | READONLY |
+| **Tekanan Nol Kedalaman** `depth_zero_mbar` | Hasil tare permukaan, diubah lewat tombol kalibrasi. | 500–2000 mbar | 1013.25 mbar | READONLY |
+| **Densitas Air** `water_density` | Air tawar 1000, air laut sekitar 1025. | 800–1200 kg/m3 | 1000 kg/m3 | IDLE_ONLY |
+| **Offset Posisi Sensor Kedalaman** `depth_sensor_offset_cm` | Kedalaman sensor saat robot mengapung. | -50–50 cm | 0 cm | IDLE_ONLY |
+
+### Autorun (6)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Autorun** `autorun_enabled` | Misi jalan sendiri sesudah robot diletakkan mengapung. | 0–1 | 0 | IDLE_ONLY |
+| **Jeda Hitung Mundur** `autorun_delay_sec` | Waktu melepas robot sebelum tare dan misi. | 3–60 detik | 10 detik | IDLE_ONLY |
+| **Waktu Tare Kedalaman** `autorun_tare_sec` | Tare dilakukan pada sisa hitung mundur ini. | 1–60 detik | 3 detik | IDLE_ONLY |
+| **Waktu Tare Level** `autorun_level_sec` | Level IMU dilakukan pada sisa hitung mundur ini. | 1–60 detik | 2 detik | IDLE_ONLY |
+| **Tare Kedalaman Saat Hidup** `auto_depth_tare_boot` | Tare stabil otomatis sesudah robot dihidupkan. | 0–1 | 0 | IDLE_ONLY |
+| **Level IMU Saat Hidup** `auto_imu_level_boot` | Level stabil otomatis sesudah robot dihidupkan. | 0–1 | 0 | IDLE_ONLY |
+
+### Sensor (5)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Tau Filter Sikap** `attitude_tau_sec` | Konstanta waktu complementary filter MPU-6050. | 0.05–5 detik | 0.5 detik | LIVE |
+| **Tau Filter Tekanan** `pressure_tau_sec` | Konstanta waktu filter tekanan MS5803. 0 berarti mati. | 0–5 detik | 0.15 detik | LIVE |
+| **Varian MS5803** `ms5803_variant` | Wajib cocok dengan modul fisik tim. | 0–2 | 0 | REBOOT |
+| **Ambang Permukaan** `surface_threshold_cm` | Di bawah ini robot dianggap di permukaan. | 2–100 cm | 10 cm | IDLE_ONLY |
+| **Ambang Menyelam** `dive_threshold_cm` | Di atas ini robot dianggap menyelam. | 3–200 cm | 20 cm | IDLE_ONLY |
+
+### Mode Tes (2)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **Daya Mode Tes** `test_power_percent` | Batas daya tes motor di aplikasi. | 1–50 % | 15 % | IDLE_ONLY |
+| **Durasi Mode Tes** `test_duration_ms` | Durasi maksimum satu tes motor. | 100–2000 ms | 2000 ms | IDLE_ONLY |
+
+### Pairing (4)
+
+| Parameter | Fungsi | Rentang | Bawaan | Kelas |
+|---|---|---|---|---|
+| **PIN Pairing Bluetooth** `ble_pin` | Empat digit yang diingat anggota. Bawaan 0000. | 0–9999 | 0 | IDLE_ONLY |
+| **Bunyi ESC Pairing** `esc_beep_enabled` | ESC berbunyi saat pairing, putus, dan abort. | 0–1 | 1 | IDLE_ONLY |
+| **Laju Telemetri** `telemetry_hz` | Laju kirim telemetri ke aplikasi. | 1–20 Hz | 5 Hz | LIVE |
+| **Laju Catat Log** `log_hz` | Laju perekaman log kotak hitam saat misi. | 1–20 Hz | 10 Hz | IDLE_ONLY |
 
 ---
 
