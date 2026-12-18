@@ -1,0 +1,85 @@
+[
+  {
+    "langkah": 1,
+    "nama": "Menyelam ke 80 cm",
+    "aksi": "selam",
+    "daya": 35,
+    "durasi_detik": 5,
+    "target_cm": 80,
+    "motors": [
+      5,
+      6
+    ]
+  },
+  {
+    "langkah": 2,
+    "nama": "Maju lurus",
+    "aksi": "maju",
+    "daya": 30,
+    "durasi_detik": 8,
+    "target_cm": 80,
+    "motors": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "langkah": 3,
+    "nama": "Putar 180 searah jarum jam",
+    "aksi": "putar",
+    "daya": 30,
+    "durasi_detik": 6,
+    "target_cm": 80,
+    "motors": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "langkah": 4,
+    "nama": "Maju kembali",
+    "aksi": "maju",
+    "daya": 30,
+    "durasi_detik": 8,
+    "target_cm": 80,
+    "motors": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "langkah": 5,
+    "nama": "Melayang tunggu kill switch",
+    "aksi": "diam",
+    "daya": 0,
+    "durasi_detik": 10,
+    "target_cm": 80,
+    "motors": [
+      5,
+      6
+    ]
+  },
+  {
+    "langkah": 6,
+    "nama": "Naik ke permukaan",
+    "aksi": "naik",
+    "daya": 35,
+    "durasi_detik": 5,
+    "motors": [
+      5,
+      6
+    ]
+  }
+]
